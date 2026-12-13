@@ -5,7 +5,7 @@ description = ""
 authors = [{ name = "Moslem Ajra", email = "ajramoslem99@gmail.com" }]
 readme = "README.md"
 requires-python = ">=3.13,<4.0"
-dependencies = ["langchain (>=1.6.0,<2.0.0)", "langchain-openai (>=1.8.9,<2.0.0)", "langgraph (>=1.3.3,<2.0.0)", "python-dotenv (>=1.2.4,<2.0.0)"]
+dependencies = ["langchain (>=1.6.0,<2.0.0)", "langchain-openai (>=1.8.9,<2.0.0)", "langgraph (>=1.3.3,<2.0.0)", "python-dotenv (>=1.2.4,<2.0.0)", "pandas (>=3.1.2,<4.0.0)", "numpy (>=2.5.5,<3.0.0)", "dotenv (>=0.9.9,<0.10.0)", "tqdm (>=4.70.1,<5.0.0)", "scikit-learn (>=1.10.0,<2.0.0)"]
 
 [tool.poetry]
 packages = [{ include = "rag_from_sratch", from = "src" }]
