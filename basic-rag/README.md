@@ -8,7 +8,7 @@ This example answers a question using passages retrieved from a local article co
 
 ## System architecture
 
-![System diagram with local Python and OpenAI lanes: article chunks and the query go to the embedding endpoint; local code scores and ranks the vectors; system and user messages go to the chat endpoint; the answer returns to the terminal.](images/system-map.svg)
+![System diagram with local Python and OpenAI lanes: article chunks and the query go to the embedding endpoint; local code scores and ranks the vectors; system and user messages go to the chat endpoint; the answer returns to the terminal.](../docs/images/system-map.svg)
 
 | Phase                   | What runs locally                                                                                          | What goes to OpenAI                                                                                                                      |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -21,7 +21,7 @@ Everything runs in one Python process; there is no external vector database, web
 <details>
 <summary>Original course reference image</summary>
 
-![Course reference diagram showing preprocessing, retrieval, and augmentation.](images/rag-pipeline.png)
+![Course reference diagram showing preprocessing, retrieval, and augmentation.](../docs/images/rag-pipeline.png)
 
 </details>
 
@@ -36,22 +36,22 @@ poetry install
 Set `OPENAI_API_KEY` in your shell or create a local `.env` containing `OPENAI_API_KEY=your_key_here`. Never commit the key. Run:
 
 ```sh
-poetry run python src/rag_from_sratch/basic-rag.py
+poetry run python basic-rag/basic-rag.py
 ```
 
-The package is spelled `rag_from_sratch`. The script finds the CSV beside [`basic-rag.py`](../src/rag_from_sratch/basic-rag.py), shows embedding progress, and prints the generated answer. The question is hard-coded as **“How many parameters does the LLaMA2 model have?”**
+The script finds [`llama-article.csv`](llama-article.csv) beside [`basic-rag.py`](basic-rag.py), shows embedding progress, and prints the generated answer. The question is hard-coded as **“How many parameters does the LLaMA2 model have?”**
 
 > **Network and cost:** With the bundled CSV, a successful run makes 175 embedding calls and one chat completion call, excluding retries. It re-embeds the corpus on every run. Only use source text you're comfortable sending to OpenAI.
 
 ## Function trace
 
-![Ten-frame walkthrough highlighting the active value from CSV field selection and chunking through vector scoring, top-three retrieval, prompt formatting, and answer extraction.](images/function-trace.gif)
+![Ten-frame walkthrough highlighting the active value from CSV field selection and chunking through vector scoring, top-three retrieval, prompt formatting, and answer extraction.](../docs/images/function-trace.gif)
 
 **Legend:** 🟦 preprocessing · 🟩 retrieval · 🟪 augmentation and generation · 🟨 the value to follow. The walkthrough below also works without animation.
 
 ### 1. Read and split the article text
 
-![Chunking illustration: select the second field of each row, content, then slice ABCDEFGHIJ into ABCD, EFGH, and IJ with four-character windows. Each result becomes a separate DataFrame row.](images/chunk-windows.svg)
+![Chunking illustration: select the second field of each row, content, then slice ABCDEFGHIJ into ABCD, EFGH, and IJ with four-character windows. Each result becomes a separate DataFrame row.](../docs/images/chunk-windows.svg)
 
 | Code                                       | What happens                                                                                                                                  |
 | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -72,7 +72,7 @@ The `4` in the illustration is just for readability. The script counts **charact
 
 ## Data and ranking
 
-![DataFrame showing a text chunk and one embedding vector per row, next to the cosine score array with the first row and first score highlighted.](images/data-shapes.svg)
+![DataFrame showing a text chunk and one embedding vector per row, next to the cosine score array with the first row and first score highlighted.](../docs/images/data-shapes.svg)
 
 | Value                      | Shape with the bundled CSV | What it holds                                             |
 | -------------------------- | -------------------------: | --------------------------------------------------------- |
@@ -86,7 +86,7 @@ The `4` in the illustration is just for readability. The script counts **charact
 
 ### 3. Score, rank, and look up the original text
 
-![Retrieval diagram: a 1-by-1536 query and 174-by-1536 passage matrix produce 174 scores; sorting gives course example positions 114, 75, and 89, which select the original DataFrame text in that order.](images/retrieval-map.svg)
+![Retrieval diagram: a 1-by-1536 query and 174-by-1536 passage matrix produce 174 scores; sorting gives course example positions 114, 75, and 89, which select the original DataFrame text in that order.](../docs/images/retrieval-map.svg)
 
 `cosine_similarity([question_embedding], df["embedding"].tolist())` compares the direction of the query vector with each passage vector. The result at `cosine_similarities[0, i]` belongs to `df.iloc[i]`. A higher score means the vectors point in more similar directions; it isn't a probability or a guarantee that the passage answers the question.
 
@@ -111,7 +111,7 @@ print(ranked.to_string())
 
 ### 4. Build two messages and ask the chat model
 
-![Prompt anatomy: a system message instructs the assistant to answer AI questions; a user message contains ranked passages between context tags and the original question; the chat endpoint returns answer text.](images/prompt-map.svg)
+![Prompt anatomy: a system message instructs the assistant to answer AI questions; a user message contains ranked passages between context tags and the original question; the chat endpoint returns answer text.](../docs/images/prompt-map.svg)
 
 | Code                                            | What happens                                                                                                                                           |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |

@@ -1,55 +1,45 @@
 # RAG examples: from article search to codebase Q&A
 
-Start with a pipeline that ranks article passages by hand, then try an agent that searches Python source code before answering. Each example is a separate script with its own inputs and walkthrough.
+Each example lives in its own folder with its own script and README. Both use the same Poetry environment at the repository root.
 
-## Choose an example
+| Example                                | What it does                                                | Retrieval                                                                                |
+| -------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [Basic RAG](basic-rag/README.md)       | Answers a fixed question using a bundled LLaMA article CSV. | OpenAI embeddings, pandas, and explicit cosine ranking; top three chunks.                |
+| [Semantic RAG](semantic-rag/README.md) | Answers interactive questions about a Python codebase.      | Local CPU embeddings, Chroma, and a LangChain search tool; up to four chunks per search. |
 
-| Example                                             | Input and output                                           | Retrieval                                                                            | Guide                                                   |
-| --------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| [Basic RAG](src/rag_from_sratch/basic-rag.py)       | Bundled LLaMA article CSV → one answer to a fixed question | OpenAI embeddings, pandas, and explicit cosine ranking; top 3 chunks                 | [System diagrams and data shapes](docs/basic-rag.md)    |
-| [Semantic RAG](src/rag_from_sratch/semantic-rag.py) | Python source directory → interactive codebase Q&A         | Local CPU embeddings, Chroma, and a LangChain search tool; up to 4 chunks per search | [Agent flow and execution replay](docs/semantic-rag.md) |
-
-Both examples use `gpt-4o-mini` for answers. The key difference is **who decides when to retrieve**: Basic RAG always retrieves as part of a fixed sequence, while Semantic RAG gives the chat model a search tool and instructs it to use that tool before answering.
+Both examples use `gpt-4o-mini` for answers. Basic RAG always retrieves in a fixed sequence. Semantic RAG gives the model a search tool and instructs it to use the tool before answering.
 
 ## Quick start
 
-From the directory containing `pyproject.toml`, use Python 3.13 or newer (below 4.0) and install the dependencies:
+From the repository root (the directory containing `pyproject.toml`), use Python 3.13 or newer, below 4.0:
 
 ```sh
 poetry install
 ```
 
-Set `OPENAI_API_KEY` in your shell or in an untracked `.env` file. Both scripts call `load_dotenv()`; never commit the key. PyTorch is locked to the CPU-only distribution, so the semantic example doesn't require CUDA or an NVIDIA GPU.
+Set `OPENAI_API_KEY` in your shell or in an untracked `.env` file. Never commit the key. PyTorch is locked to the CPU-only distribution; neither example requires a GPU.
 
-### Run Basic RAG
-
-```sh
-poetry run python src/rag_from_sratch/basic-rag.py
-```
-
-The script reads `llama-article.csv` beside the script and prints an answer to “How many parameters does the LLaMA2 model have?” It sends the chunks and question to OpenAI for embedding, then sends the selected text and question for generation.
-
-### Run Semantic RAG
+**Basic RAG** reads the CSV beside its script and prints one answer:
 
 ```sh
-poetry run python src/rag_from_sratch/semantic-rag.py
+poetry run python basic-rag/basic-rag.py
 ```
 
-This indexes the bundled [DeskQueue](deskqueue/README.md) project. Try **“Where are ticket status transitions enforced?”** Type `exit` or `quit`, or press Enter on an empty line, to leave. To index a different directory, pass `--repo`:
+**Semantic RAG** indexes the bundled [DeskQueue](deskqueue/README.md) project by default. Try asking “Where are ticket status transitions enforced?” Type `exit` or `quit` to leave:
 
 ```sh
-poetry run python src/rag_from_sratch/semantic-rag.py --repo ./deskqueue
+poetry run python semantic-rag/semantic-rag.py
 ```
 
-The first run may download `all-MiniLM-L6-v2` from Hugging Face. Embedding and retrieval run locally, but questions and retrieved code snippets can be sent to OpenAI for generation. Only index code you're allowed to share. See the [semantic guide](docs/semantic-rag.md) for the current scan and output behavior.
+To target another Python project, pass `--repo /path/to/project`. The first run may download `all-MiniLM-L6-v2` from Hugging Face. Semantic RAG embeds code locally, but questions and retrieved snippets may be sent to OpenAI for generation. Basic RAG also sends text to OpenAI for embedding. Only use data you're allowed to share.
 
 ## Repository map
 
-| Path                                                              | Role                                                                    |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [`src/rag_from_sratch/`](src/rag_from_sratch/)                    | Runnable examples and the bundled article corpus                        |
-| [`deskqueue/`](deskqueue/)                                        | Independent SQLite help desk app and an example corpus for codebase Q&A |
-| [`docs/`](docs/)                                                  | Example walkthroughs, diagrams, and execution replays                   |
-| [`pyproject.toml`](pyproject.toml) · [`poetry.lock`](poetry.lock) | Shared Poetry environment, including CPU-only PyTorch                   |
+| Folder                           | Role                                                                           |
+| -------------------------------- | ------------------------------------------------------------------------------ |
+| [`basic-rag/`](basic-rag/)       | Article pipeline, CSV, and walkthrough with system diagrams and data shapes.   |
+| [`semantic-rag/`](semantic-rag/) | Codebase Q&A agent and guide to indexing, retrieval, and the execution replay. |
+| [`deskqueue/`](deskqueue/)       | Standalone SQLite help desk app used as an example corpus.                     |
+| [`docs/`](docs/)                 | Shared diagrams, animations, and replay assets.                                |
 
-When adding another example, give it its own entry point and guide, then add a row to the example table with its inputs, output, and retrieval approach.
+To add another example, create a sibling folder with its script and README, then add it to the table above. Shared dependencies stay in `pyproject.toml` and `poetry.lock`.

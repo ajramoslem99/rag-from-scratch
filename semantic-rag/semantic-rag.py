@@ -13,7 +13,7 @@ from langchain_text_splitters import Language, RecursiveCharacterTextSplitter
 
 load_dotenv()
 
-CHUNK_SIZE = 256
+CHUNK_SIZE = 2500
 
 
 def load_codebase(repo_path: str) -> list:
@@ -60,7 +60,9 @@ def build_agent(vector_store: Chroma):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--repo", default=str(Path(__file__).parents[2] / "deskqueue"))
+    parser.add_argument(
+        "--repo", default=str(Path(__file__).resolve().parents[1] / "deskqueue")
+    )
     args = parser.parse_args()
     repo_path = str(Path(args.repo).resolve())
 
@@ -68,27 +70,19 @@ if __name__ == "__main__":
     chunks = chunk_code(docs)
     print(f"Loaded {len(docs)} files → {len(chunks)} chunks (chunk_size={CHUNK_SIZE})")
 
-
     vector_store = build_vector_store(chunks)
     agent = build_agent(vector_store)
-
 
     print("Ready: Ask your question. Type 'exit | quit' to quit")
 
     while True:
-        
         question = input("\nYou: ").strip()
-        if not question or question.lower() in ('exit', 'quit'):
+        if not question or question.lower() in ("exit", "quit"):
             break
 
         for step in agent.stream(
-
-            {"messages": [{"role": "user", "content": question}]},
-            stream_mode ="values"
+            {"messages": [{"role": "user", "content": question}]}, stream_mode="values"
         ):
-            last_msg = step['messages'][-1]
+            last_msg = step["messages"][-1]
             if not getattr(last_msg, "tool_calls", None):
                 print(f"Agent: {last_msg.content}")
-                
-            
-        
