@@ -1,0 +1,152 @@
+<section id="semantic-rag-replay" aria-label="Semantic RAG execution replay">
+  <div class="viz-row" role="group" aria-label="Playback controls">
+    <button class="btn btn-primary" type="button" data-action="play">Play</button>
+    <button class="btn" type="button" data-action="previous" disabled>Previous</button>
+    <button class="btn" type="button" data-action="next">Next</button>
+    <span class="tabular-nums" data-position>1 / 9</span>
+  </div>
+  <div class="rag-frame" data-frame aria-live="polite" aria-atomic="true">
+    <p class="text-small" data-phase>Startup</p>
+    <h3 data-heading>Find the Python files</h3>
+    <pre data-value>sample_project/
+├─ audit_log.py
+├─ billing.py
+└─ 11 other Python files</pre>
+  </div>
+</section>
+
+<style>
+  #semantic-rag-replay {
+    padding: 0.75rem;
+    color: var(--foreground);
+  }
+  #semantic-rag-replay .rag-frame {
+    min-height: 13rem;
+    margin-top: 0.75rem;
+    padding: 1rem 1.15rem;
+    border-inline-start: 3px solid var(--viz-series-1);
+    background: color-mix(in oklab, var(--viz-series-1) 8%, var(--background));
+    overflow-wrap: anywhere;
+  }
+  #semantic-rag-replay [data-phase] {
+    color: var(--muted-foreground);
+  }
+  #semantic-rag-replay h3 {
+    margin-top: 0.2rem;
+  }
+  #semantic-rag-replay pre {
+    margin: 0.85rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: inherit;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #semantic-rag-replay .rag-frame.reveal pre {
+      animation: semantic-rag-appear 240ms ease-out both;
+    }
+    @keyframes semantic-rag-appear {
+      from { opacity: 0.35; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  }
+</style>
+
+<script type="application/json" id="semantic-rag-frames">
+[
+  ["Startup", "Find the Python files", "sample_project/\n├─ audit_log.py\n├─ billing.py\n└─ 11 other Python files"],
+  ["Startup", "Read each file into a Document", "audit_log.py → Document\n\npage_content = 2,017 characters of Python\nmetadata.source = path to audit_log.py"],
+  ["Startup", "Split each Document into chunks", "audit_log.py → 13 chunks\n13 files     → 173 chunks overall\n\nOne chunk contains get_events_for_target.\nIt is 134 characters and keeps the file path."],
+  ["Startup", "Embed the chunks and populate Chroma", "MiniLM → 384 numbers per chunk\n\n173 Chroma records\nEach record holds an ID, vector, text, and metadata."],
+  ["Question · scripted chat", "Model call 1 requests a search", "User: How does the audit log retrieve events for a target?\n\nAIMessage → search_codebase(query=user question)"],
+  ["Question · local embedding", "Encode the tool's query", "embed_query(query) → 384 numbers\n\nFirst four values\n[-0.02484, 0.05195, -0.00072, 0.02893, …]"],
+  ["Question · observed Chroma search", "Return the closest chunk", "Squared L2 distances from a diagnostic k=3 search\n\n0.5868   audit_log.py    get_events_for_target  ← returned\n0.7274   scheduler.py    audit import\n0.8614   audit_log.py    AuditEntry class"],
+  ["Question · scripted chat", "Send the tool result back to the model", "SystemMessage\nHumanMessage\nAIMessage      search_codebase request\nToolMessage    134 characters of chunk text"],
+  ["Question · observed CLI with scripted chat", "Print from each state snapshot", "Agent: How does the audit log retrieve events for a target?\nAgent: [134 characters of Python]\nAgent: It returns all audit entries whose target_id\n       equals the requested ID.\nAgent: [the same answer again]"]
+]
+</script>
+
+<script>
+(() => {
+  const root = document.getElementById("semantic-rag-replay");
+  const frames = JSON.parse(document.getElementById("semantic-rag-frames").textContent);
+  const frame = root.querySelector("[data-frame]");
+  const phase = root.querySelector("[data-phase]");
+  const heading = root.querySelector("[data-heading]");
+  const value = root.querySelector("[data-value]");
+  const position = root.querySelector("[data-position]");
+  const play = root.querySelector('[data-action="play"]');
+  const previous = root.querySelector('[data-action="previous"]');
+  const next = root.querySelector('[data-action="next"]');
+  const end = frames.length - 1;
+  let index = 0;
+  let timer = null;
+
+  function draw(animate = true) {
+    [phase.textContent, heading.textContent, value.textContent] = frames[index];
+    position.textContent = `${index + 1} / ${frames.length}`;
+    previous.disabled = index === 0;
+    next.disabled = index === end;
+    play.textContent = timer !== null ? "Pause" : index === end ? "Replay" : "Play";
+    frame.classList.remove("reveal");
+    if (animate) {
+      void frame.offsetWidth;
+      frame.classList.add("reveal");
+    }
+  }
+
+  function stop() {
+    if (timer !== null) window.clearInterval(timer);
+    timer = null;
+    frame.setAttribute("aria-live", "polite");
+  }
+
+  function save() {
+    window.openai?.setWidgetState?.({
+      modelContent: { step: frames[index][1] },
+      privateContent: { index }
+    })?.catch(() => {});
+  }
+
+  function restore(state) {
+    const savedIndex = state?.privateContent?.index;
+    if (Number.isInteger(savedIndex) && savedIndex >= 0 && savedIndex <= end) {
+      stop();
+      index = savedIndex;
+    }
+    draw(false);
+  }
+
+  function move(amount) {
+    stop();
+    index = Math.max(0, Math.min(end, index + amount));
+    draw();
+    save();
+  }
+
+  previous.addEventListener("click", () => move(-1));
+  next.addEventListener("click", () => move(1));
+  play.addEventListener("click", () => {
+    if (timer !== null) {
+      stop();
+    } else {
+      if (index === end) index = 0;
+      frame.setAttribute("aria-live", "off");
+      timer = window.setInterval(() => {
+        index += 1;
+        if (index === end) stop();
+        draw();
+        save();
+      }, 2800);
+    }
+    draw();
+    save();
+  });
+
+  restore(window.openai?.widgetState);
+  window.addEventListener("openai:set_globals", (event) => {
+    restore(event.detail?.globals?.widgetState);
+  });
+})();
+</script>
